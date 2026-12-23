@@ -1,17 +1,17 @@
 package com.project.bookingrest;
 
-import org.springframework.hateoas.Resource;
-import org.springframework.hateoas.Resources;
+import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.CollectionModel;
+import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static org.springframework.hateoas.mvc.ControllerLinkBuilder.linkTo;
-import static org.springframework.hateoas.mvc.ControllerLinkBuilder.methodOn;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 @RestController
 public class BookingController {
@@ -19,80 +19,46 @@ public class BookingController {
     private final BookingRepository bookingRepository;
     private final BookingResourceAssembler bookingResourceAssembler;
 
-    /**
-     *
-     * @param bookingRepository
-     * @param bookingResourceAssembler
-     */
-    BookingController(BookingRepository bookingRepository, BookingResourceAssembler bookingResourceAssembler){
+    BookingController(BookingRepository bookingRepository,
+                      BookingResourceAssembler bookingResourceAssembler) {
         this.bookingRepository = bookingRepository;
         this.bookingResourceAssembler = bookingResourceAssembler;
     }
 
-    /**
-     *
-     * @return
-     */
-    @GetMapping (value = "/reservas", produces = "application/json; charset=UTF-8")
-    public Resources<Resource<Booking>> allBookings (){
+    @GetMapping(value = "/reservas", produces = "application/json; charset=UTF-8")
+    public CollectionModel<EntityModel<Booking>> allBookings() {
 
-        List<Resource<Booking>> bookings_resource;
-        List<Booking> bookings;
-
-        bookings = bookingRepository.findAll();
-
-        bookings_resource = bookings.stream()
-                .map(bookingResourceAssembler::toResource)
+        List<EntityModel<Booking>> bookingsResource = bookingRepository.findAll().stream()
+                .map(bookingResourceAssembler::toModel)
                 .collect(Collectors.toList());
 
-        return new Resources<>(bookings_resource,
+        return CollectionModel.of(bookingsResource,
                 linkTo(methodOn(BookingController.class).allBookings()).withSelfRel());
-
     }
 
-    /**
-     * Select Booking
-     * @param idBooking
-     * @return
-     */
     @GetMapping(value = "/reservas/{idBooking}", produces = "application/json; charset=UTF-8")
-    Resource<Booking> oneBooking (@PathVariable Long idBooking){
+    EntityModel<Booking> oneBooking(@PathVariable Long idBooking) {
 
         Booking booking = bookingRepository.findById(idBooking)
                 .orElseThrow(() -> new BookingNotFoundException(idBooking));
 
-        return bookingResourceAssembler.toResource(booking);
+        return bookingResourceAssembler.toModel(booking);
     }
 
-    /**
-     *  Create Booking
-     * @param newBooking
-     * @return
-     * @throws URISyntaxException
-     */
     @PostMapping("/reservas")
-    ResponseEntity<?> newBooking(@RequestBody Booking newBooking) throws URISyntaxException{
+    ResponseEntity<?> newBooking(@RequestBody Booking newBooking) throws URISyntaxException {
 
-        Resource<Booking> resource = bookingResourceAssembler.toResource(bookingRepository.save(newBooking));
+        EntityModel<Booking> resource =
+                bookingResourceAssembler.toModel(bookingRepository.save(newBooking));
 
         return ResponseEntity
-                .created(new URI(resource.getId().expand().getHref()))
+                .created(resource.getRequiredLink(IanaLinkRelations.SELF).toUri())
                 .body(resource);
     }
 
-
-    /**
-     * Delete Booking by Id
-     * @param id_booking
-     * @return
-     */
     @DeleteMapping(value = "/reservas/{id_booking}", produces = "application/json; charset=UTF-8")
-    ResponseEntity<?> deleteBooking(@PathVariable Long id_booking){
+    ResponseEntity<?> deleteBooking(@PathVariable Long id_booking) {
         bookingRepository.deleteById(id_booking);
-
         return ResponseEntity.noContent().build();
     }
-
-
-
 }
