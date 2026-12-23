@@ -26,7 +26,7 @@ GitHub -> Build/Test -> SonarQube -> Quality Gate -> Docker Build -> Docker Hub/
 
 ## Local deployment
 
-After copying these files into the application repository:
+After copying these files into the application and  repository:
 
     docker compose build
     docker compose up -d
